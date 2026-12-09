@@ -9,7 +9,7 @@ hence the URL of the post. The notebook's file name is used as the post's slug.
 
 The notebook is not executed: its saved outputs are what ends up in the post. Figures are extracted to
 assets/img/<post>/. Cells can be hidden with the tags `remove_cell`, `remove_input` (show only the output) and
-`remove_output` (show only the code).
+`remove_output` (show only the code), and `collapse_input` folds a cell's code behind a "Show code" toggle.
 """
 
 # This is a standalone script, not a module of a package.
@@ -21,6 +21,7 @@ from pathlib import Path
 
 import nbformat
 from nbconvert import MarkdownExporter
+from nbformat.v4 import new_markdown_cell
 from traitlets.config import Config
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -34,6 +35,7 @@ DATE_PATTERN = re.compile(r"^date:\s*(\d{4}-\d{2}-\d{2})\s*$", re.MULTILINE)
 CODE_BLOCK_PATTERN = re.compile(r"^```.*?^```$", re.DOTALL | re.MULTILINE)
 LIQUID_PATTERN = re.compile(r"\{\{|\{%")
 HTML_OUTPUT_PATTERN = re.compile(r"^<div>\n.*?^</div>$", re.DOTALL | re.MULTILINE)
+TOGGLE_TEMPLATE = '<details markdown="1">\n<summary>Show code</summary>\n\n```{language}\n{code}\n```\n\n</details>'
 
 
 def pop_front_matter(notebook: nbformat.NotebookNode, notebook_path: Path) -> str:
@@ -55,6 +57,27 @@ def pop_front_matter(notebook: nbformat.NotebookNode, notebook_path: Path) -> st
         raise SystemExit(msg)
     notebook.cells.pop(0)
     return first_cell.source.strip()
+
+
+def collapse_tagged_inputs(notebook: nbformat.NotebookNode) -> None:
+    """Fold the code of cells tagged `collapse_input` behind a "Show code" toggle, in place.
+
+    The code moves into a collapsible <details> block, in a markdown cell placed right before its cell, and the cell's
+    input is removed: its output stays visible. The `markdown="1"` attribute makes kramdown, Jekyll's markdown parser,
+    render the code block inside that HTML element.
+
+    Args:
+        notebook: The notebook, which is modified in place (the file on disk is not touched).
+    """
+    language = notebook.metadata.get("language_info", {}).get("name", "")
+    cells = []
+    for cell in notebook.cells:
+        tags = cell.metadata.get("tags", [])
+        if cell.cell_type == "code" and "collapse_input" in tags and "remove_cell" not in tags:
+            cells.append(new_markdown_cell(TOGGLE_TEMPLATE.format(language=language, code=cell.source)))
+            cell.metadata["tags"] = [*tags, "remove_input"]
+        cells.append(cell)
+    notebook.cells = cells
 
 
 def to_markdown(notebook: nbformat.NotebookNode, images_url: str) -> tuple[str, dict[str, bytes]]:
@@ -163,6 +186,7 @@ def main() -> None:
     notebook = nbformat.read(notebook_path, as_version=4)
     front_matter = pop_front_matter(notebook, notebook_path)
     post_path = target_path(front_matter, slug, notebook_path, draft=args.draft)
+    collapse_tagged_inputs(notebook)
 
     body, images = to_markdown(notebook, images_url=f"{IMAGES_URL}/{slug}")
     body, unprotected = protect_liquid(remove_blank_lines_in_html(body))

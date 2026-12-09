@@ -45,8 +45,11 @@ Good to know:
 
 * Make changes in the notebook, not in the generated markdown: re-running the script overwrites the post and its
   generated figures (`output_*` files). Hand-made images in `assets/img/<post>/` are kept.
-* Tag a cell with `remove_cell` to leave it out, `remove_input` to show only its output, or `remove_output` to show
-  only its code.
+* Tag a cell with `remove_cell` to leave it out, `remove_input` to show only its output, `remove_output` to show only
+  its code, or `collapse_input` to fold its code behind a "Show code" toggle (its output stays visible).
+* Hidden is not private: the repository is public, so anyone can read the notebooks on GitHub, tagged cells and saved
+  outputs included. Keep secrets out of notebooks (read them from environment variables) and keep private data in
+  git-ignored files.
 * The conformalized quantile regression post predates this workflow: its markdown was edited by hand, so its notebook
   has no front matter cell and should not be run through the script as is.
 
