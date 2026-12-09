@@ -284,6 +284,10 @@ exclude:
   - README.md
   - screenshot.png
   - docs/
+  # python tooling for writing posts (notebooks live in _notebooks/, which jekyll skips by itself)
+  - pyproject.toml
+  - uv.lock
+  - scripts/
 
 plugins:
   - jekyll-paginate
