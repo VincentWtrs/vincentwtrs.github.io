@@ -6,6 +6,7 @@ tags: [demo]
 comments: false
 author: Vincent Wauters
 mathjax: true
+date: 2026-12-09
 ---
 
 This is an example post to try out the workflow. Every code cell below says which tag it has; change the tags, re-run the script and look at what ends up in the draft.
